@@ -1,0 +1,8 @@
+.venv/
+data/
+__pycache__/
+.ipynb_checkpoints/
+*.parquet
+models/
+results/*.npy
+results/trial.log

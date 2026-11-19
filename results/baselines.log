@@ -1,0 +1,24 @@
+majority {'log_loss': 1.0968, 'accuracy': 0.3517, 'precision': 0.1172, 'recall': 0.3333, 'f1': 0.1735, 'swap_consistency': 1.0}
+  LR C=0.03 val log loss 1.0379
+  LR C=0.1 val log loss 1.0355
+  LR C=0.3 val log loss 1.0612
+tfidf_lr {'log_loss': 1.0358, 'accuracy': 0.4683, 'precision': 0.4655, 'recall': 0.4618, 'f1': 0.4577, 'swap_consistency': 0.9977, 'best_C': 0.1}
+lightgbm_style {'log_loss': 1.0385, 'accuracy': 0.4646, 'precision': 0.4589, 'recall': 0.4577, 'f1': 0.4525, 'swap_consistency': 0.9737}
+{
+ "len_diff": 0.08717,
+ "word_diff": 0.07839,
+ "log_chars_a": 0.06654,
+ "newlines_a": 0.06372,
+ "newlines_b": 0.06249,
+ "log_chars_b": 0.05806,
+ "refusal_b": 0.04286,
+ "refusal_a": 0.04085,
+ "log_words_a": 0.03398,
+ "log_words_b": 0.02936,
+ "code_blocks_b": 0.01586,
+ "code_blocks_a": 0.0158,
+ "list_items_b": 0.01289,
+ "list_items_a": 0.01192,
+ "headings_a": 0.0017,
+ "headings_b": 0.00153
+}
