@@ -28,7 +28,7 @@ groups = {
     "any_refusal": (S[:, 6] + S[:, 13]) > 0,
 }
 out = {"n": {k: int(v.sum()) for k, v in groups.items()}}
-for model in ("sa_deberta", "deberta_text"):
+for model in ("sa_deberta", "deberta_text", "sa_deberta_ensemble"):
     f = RESULTS / f"{model}_test_proba.npy"
     if not f.exists():
         continue

@@ -39,9 +39,13 @@ ap.add_argument("--evals_per_epoch", type=int, default=8)
 ap.add_argument("--val_subset", type=int, default=1500)
 ap.add_argument("--train_frac", type=float, default=1.0)
 ap.add_argument("--grad_ckpt", action="store_true")
+ap.add_argument("--resume", action="store_true")
+ap.add_argument("--init", default="", help="start from these weights (e.g. a previous epoch's best model)")
+ap.add_argument("--run", default="", help="run name (default: sa_deberta / deberta_text)")
+ap.add_argument("--epoch_offset", type=int, default=0, help="epochs already trained before --init")
 ap.add_argument("--max_steps", type=int, default=0, help="debug: stop after this many optimizer steps")
 args = ap.parse_args()
-RUN = "sa_deberta" if args.mode == "style" else "deberta_text"
+RUN = args.run or ("sa_deberta" if args.mode == "style" else "deberta_text")
 
 random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 dev = torch.device("cuda")
@@ -121,16 +125,20 @@ class CrossEncoder(nn.Module):
 
 
 @torch.no_grad()
-def predict(model, data, bs=16):
+def predict(model, data, bs=4):
     model.eval()
     order = np.argsort([len(x) for x in data.a])  # length-sorted batches for speed
     sub = torch.utils.data.Subset(data, order)
     out = []
-    for ids, mask, s, _ in DataLoader(sub, batch_size=bs, collate_fn=collate, num_workers=2):
+    torch.cuda.empty_cache()
+    for bi, (ids, mask, s, _) in enumerate(DataLoader(sub, batch_size=bs, collate_fn=collate, num_workers=0)):
+        if bi and bi % 250 == 0:
+            print(f"    predict {bi * bs}/{len(sub)}", flush=True)
         with torch.autocast("cuda", dtype=torch.bfloat16):
             out.append(model(ids.to(dev), mask.to(dev), s.to(dev)).float().softmax(-1).cpu())
     p = torch.cat(out).numpy()
     res = np.empty_like(p); res[order] = p
+    torch.cuda.empty_cache()
     model.train()
     return res
 
@@ -143,57 +151,83 @@ val_sub_ds = PairData(vsub.reset_index(drop=True), S["val"][vsub.index.values], 
 print(f"  done in {time.time() - t0:.0f}s; train {len(train_ds)}", flush=True)
 
 model = CrossEncoder(args.mode == "style").to(dev)
+if args.init:
+    model.load_state_dict(torch.load(args.init, map_location="cpu"))
+    print(f"[{RUN}] initialised from {args.init}", flush=True)
 enc_params = list(model.enc.parameters())
 other = [p for n, p in model.named_parameters() if not n.startswith("enc.")]
 opt = torch.optim.AdamW([{"params": enc_params, "lr": args.lr}, {"params": other, "lr": args.head_lr}],
                         weight_decay=0.01)
-loader = DataLoader(train_ds, batch_size=args.bs, shuffle=True, collate_fn=collate, num_workers=4, drop_last=True)
-steps_per_epoch = len(loader) // args.accum
+# Fixed, seeded batch order so that a run can be resumed exactly where it stopped.
+N = len(train_ds)
+batches_per_epoch = (N // args.bs) // args.accum * args.accum
+order = np.concatenate([np.random.RandomState(SEED + args.epoch_offset + e).permutation(N)[:batches_per_epoch * args.bs]
+                        for e in range(args.epochs)]).reshape(-1, args.bs)
+steps_per_epoch = batches_per_epoch // args.accum
 total = steps_per_epoch * args.epochs if not args.max_steps else args.max_steps
 sched = get_linear_schedule_with_warmup(opt, int(0.1 * total), total)
 eval_every = max(1, steps_per_epoch // args.evals_per_epoch)
 lossf = nn.CrossEntropyLoss()
+CKPT_DIR = Path(__file__).resolve().parents[1] / "models"
+CKPT, BEST = CKPT_DIR / f"{RUN}_ckpt.pt", CKPT_DIR / f"{RUN}_best.pt"
 
-history, best, step = [], (math.inf, None), 0
+history, best_ll, step, prev_minutes = [], math.inf, 0, 0.0
+if args.resume and CKPT.exists():
+    ck = torch.load(CKPT, map_location="cpu", weights_only=False)
+    model.load_state_dict(ck["model"]); opt.load_state_dict(ck["opt"]); sched.load_state_dict(ck["sched"])
+    step, history, best_ll = ck["step"], ck["history"], ck["best_ll"]
+    prev_minutes = history[-1]["minutes"] if history else 0.0
+    random.seed(SEED + step); torch.manual_seed(SEED + step)
+    del ck
+    print(f"[{RUN}] resumed at step {step}/{total}", flush=True)
+
+loader = DataLoader(train_ds, batch_sampler=order[step * args.accum:total * args.accum].tolist(),
+                    collate_fn=collate, num_workers=2)
 run_loss, run_correct, run_n = 0.0, 0, 0
-t0 = time.time()
+t0 = time.time() - prev_minutes * 60
+start_step = step
 model.train()
-for epoch in range(args.epochs):
-    for it, (ids, mask, s, y) in enumerate(loader):
-        ids, mask, s, y = ids.to(dev), mask.to(dev), s.to(dev), y.to(dev)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-            logits = model(ids, mask, s)
-        loss = lossf(logits.float(), y)
-        (loss / args.accum).backward()
-        run_loss += loss.item() * len(y); run_correct += (logits.argmax(-1) == y).sum().item(); run_n += len(y)
-        if (it + 1) % args.accum:
-            continue
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
-        step += 1
-        if step % eval_every == 0 or step == total:
-            pv = predict(model, val_sub_ds)
-            ev = evaluate(val_sub_ds.y, pv)
-            rec = {"step": step, "epoch": round(step / steps_per_epoch, 3), "train_loss": run_loss / run_n,
-                   "train_acc": run_correct / run_n, "val_loss": ev["log_loss"], "val_acc": ev["accuracy"],
-                   "minutes": (time.time() - t0) / 60}
-            history.append(rec)
-            print(json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in rec.items()}), flush=True)
-            run_loss, run_correct, run_n = 0.0, 0, 0
-            if ev["log_loss"] < best[0]:
-                best = (ev["log_loss"], {k: v.detach().to("cpu", copy=True) for k, v in model.state_dict().items()})
-            (RESULTS / f"{RUN}_history.json").write_text(json.dumps(history, indent=1))
-        if step >= total:
-            break
-        if step % 50 == 0:
-            el = time.time() - t0
-            print(f"  step {step}/{total}  {el / 60:.1f} min  eta {el / step * (total - step) / 60:.1f} min", flush=True)
+for it, (ids, mask, s, y) in enumerate(loader):
+    ids, mask, s, y = ids.to(dev), mask.to(dev), s.to(dev), y.to(dev)
+    with torch.autocast("cuda", dtype=torch.bfloat16):
+        logits = model(ids, mask, s)
+    loss = lossf(logits.float(), y)
+    (loss / args.accum).backward()
+    run_loss += loss.item() * len(y); run_correct += (logits.argmax(-1) == y).sum().item(); run_n += len(y)
+    if (it + 1) % args.accum:
+        continue
+    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+    opt.step(); sched.step(); opt.zero_grad(set_to_none=True)
+    step += 1
+    if step % eval_every == 0 or step == total:
+        ev = evaluate(val_sub_ds.y, predict(model, val_sub_ds))
+        rec = {"step": step, "epoch": round(args.epoch_offset + step / steps_per_epoch, 3), "train_loss": run_loss / run_n,
+               "train_acc": run_correct / run_n, "val_loss": ev["log_loss"], "val_acc": ev["accuracy"],
+               "minutes": (time.time() - t0) / 60}
+        history.append(rec)
+        print(json.dumps({k: round(v, 4) if isinstance(v, float) else v for k, v in rec.items()}), flush=True)
+        run_loss, run_correct, run_n = 0.0, 0, 0
+        if ev["log_loss"] < best_ll:
+            best_ll = ev["log_loss"]
+            torch.save(model.state_dict(), BEST)
+        (RESULTS / f"{RUN}_history.json").write_text(json.dumps(history, indent=1))
+    if step % eval_every == 0 or step % 150 == 0:
+        torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                    "step": step, "history": history, "best_ll": best_ll}, CKPT)
+    if step % 50 == 0:
+        el = time.time() - t0
+        rate = (time.time() - t0 - prev_minutes * 60) / max(1, step - start_step)
+        print(f"  step {step}/{total}  {el / 60:.1f} min  eta {rate * (total - step) / 60:.1f} min", flush=True)
     if step >= total:
         break
 
-model.load_state_dict(best[1])
+model.load_state_dict(torch.load(BEST, map_location="cpu"))
+best = (best_ll,)
 print(f"[{RUN}] best val-subset log loss {best[0]:.4f}; final evaluation ...", flush=True)
-val_full = evaluate(va.label.values, predict(model, PairData(va, S["val"], False)))
+pv = predict(model, PairData(va, S["val"], False))
+pvs = unswap_proba(predict(model, PairData(va, S["val"], True)))
+val_full = evaluate(va.label.values, (pv + pvs) / 2, pvs)
+np.save(RESULTS / f"{RUN}_val_proba.npy", (pv + pvs) / 2)
 p = predict(model, PairData(te, S["test"], False))
 ps = unswap_proba(predict(model, PairData(te, S["test"], True)))
 res = evaluate(te.label.values, (p + ps) / 2, ps)

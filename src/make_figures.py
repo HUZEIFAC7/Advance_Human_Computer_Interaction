@@ -15,7 +15,8 @@ from common import FIGS, RESULTS
 
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "figure.dpi": 300})
 MODELS = [("majority", "Majority class"), ("tfidf_lr", "TF-IDF + LR"), ("lightgbm_style", "LightGBM (style)"),
-          ("deberta_text", "DeBERTa-v3 (text only)"), ("sa_deberta", "SA-DeBERTa (proposed)")]
+          ("deberta_text", "DeBERTa-v3 (text only)"), ("sa_deberta", "SA-DeBERTa (proposed)"),
+          ("sa_deberta_calibrated", "SA-DeBERTa + temperature"), ("sa_deberta_ensemble", "SA-DeBERTa-Ens")]
 
 rows = []
 for key, name in MODELS:
@@ -31,7 +32,7 @@ table.to_csv(RESULTS / "results_table.csv", index=False)
 print(table.to_string(index=False))
 
 # Fig. 3 confusion matrix of the proposed model (counts and row-normalised %).
-best = rows[-1]["key"]  # proposed model if available, else the last available model
+best = "sa_deberta" if (RESULTS / "sa_deberta.json").exists() else rows[-1]["key"]
 cm = np.array(json.loads((RESULTS / f"{best}.json").read_text())["confusion"])
 pct = cm / cm.sum(1, keepdims=True) * 100
 fig, ax = plt.subplots(figsize=(3.3, 2.8))
@@ -51,7 +52,7 @@ for key, name, c in [("deberta_text", "Text-only", "#888888"), ("sa_deberta", "S
     f = RESULTS / f"{key}_history.json"
     if not f.exists():
         continue
-    h = pd.DataFrame(json.loads(f.read_text()))
+    h = pd.DataFrame(json.loads(f.read_text())).drop_duplicates("epoch", keep="first")  # drop 1-batch tail record
     axes[0].plot(h.epoch, h.train_loss, "--", color=c, label=f"{name} train")
     axes[0].plot(h.epoch, h.val_loss, "-o", ms=3, color=c, label=f"{name} val")
     axes[1].plot(h.epoch, 100 * h.train_acc, "--", color=c, label=f"{name} train")

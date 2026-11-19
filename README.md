@@ -28,12 +28,18 @@ cd ../..
 cd src
 python prepare.py                     # clean, dedupe, 16 style features, prompt-grouped 80/10/10 split
 python baselines.py                   # majority, TF-IDF + LR, LightGBM (style) + SHAP
-python train_deberta.py --mode style  # proposed SA-DeBERTa      (~95 min on a 6 GB RTX 1000 Ada)
-python train_deberta.py --mode text   # text-only DeBERTa baseline
-python make_figures.py                # results table + figures
+./run_resumable.sh style sa_deberta_e1                     # SA-DeBERTa, epoch 1 (~80 min, 6 GB GPU)
+./run_resumable.sh style sa_deberta_e2 --init ../models/sa_deberta_e1_best.pt \
+    --epoch_offset 1 --lr 1e-5 --head_lr 5e-5              # SA-DeBERTa, epoch 2 from epoch-1 weights
+./run_resumable.sh text                                    # text-only DeBERTa baseline (1 epoch)
+# the final SA-DeBERTa (results/sa_deberta.*) is the epoch with the lower validation log loss
+python ensemble.py                    # temperature scaling + calibrated ensemble (fitted on validation)
 python error_analysis.py              # accuracy by length gap, turns, code, refusals
+python make_figures.py                # results table + figures
 ```
-`notebooks/results.ipynb` loads the saved results and reproduces every table and figure in the paper.
+`run_resumable.sh` checkpoints every 150 steps and restarts a run from its last checkpoint if it stalls.
+On a laptop, keep it on AC power: in power-saver mode the GPU is capped at 10 W and training hangs.
+`notebooks/results.ipynb` loads the saved results and reproduces the tables and figures of the paper.
 
 ## Layout
 | Path | Content |
@@ -42,6 +48,8 @@ python error_analysis.py              # accuracy by length gap, turns, code, ref
 | `src/prepare.py` | preprocessing and splits; writes `results/data_stats.json` |
 | `src/baselines.py` | baselines B0–B2 and SHAP |
 | `src/train_deberta.py` | DeBERTa-v3 cross-encoder (text-only B3 or style-aware SA-DeBERTa) |
+| `src/run_resumable.sh` | watchdog runner with checkpoint/resume |
+| `src/ensemble.py` | temperature scaling and calibrated ensemble |
 | `src/error_analysis.py` | test-set error analysis by subgroup |
 | `src/make_figures.py` | `results/results_table.csv`, `reports/figures/*.png` |
 | `results/` | metrics JSON per model, training histories, logs |

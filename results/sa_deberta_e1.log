@@ -1,0 +1,160 @@
+/home/ensai/Desktop/Huzeifa_Proj/MSDS/.venv/lib/python3.12/site-packages/transformers/convert_slow_tokenizer.py:561: UserWarning: The sentencepiece tokenizer that you are converting to a fast tokenizer uses the byte fallback option which is not implemented in the fast tokenizers. In practice this means that the fast version of the tokenizer can produce unknown tokens whereas the sentencepiece version would have converted these unknown tokens into a sequence of byte tokens matching the original piece of text.
+  warnings.warn(
+[sa_deberta] tokenising ...
+  done in 60s; train 45723
+  step 50/2857  1.4 min  eta 78.1 min
+  step 100/2857  2.8 min  eta 75.9 min
+  step 150/2857  4.2 min  eta 75.2 min
+[watchdog] stall detected, restarting from checkpoint
+[watchdog] run ended without results, resuming
+/home/ensai/Desktop/Huzeifa_Proj/MSDS/.venv/lib/python3.12/site-packages/transformers/convert_slow_tokenizer.py:561: UserWarning: The sentencepiece tokenizer that you are converting to a fast tokenizer uses the byte fallback option which is not implemented in the fast tokenizers. In practice this means that the fast version of the tokenizer can produce unknown tokens whereas the sentencepiece version would have converted these unknown tokens into a sequence of byte tokens matching the original piece of text.
+  warnings.warn(
+[sa_deberta] tokenising ...
+  done in 96s; train 45723
+[sa_deberta] resumed at step 150/2857
+[watchdog] stall detected, restarting from checkpoint
+[watchdog] run ended without results, resuming
+/home/ensai/Desktop/Huzeifa_Proj/MSDS/.venv/lib/python3.12/site-packages/transformers/convert_slow_tokenizer.py:561: UserWarning: The sentencepiece tokenizer that you are converting to a fast tokenizer uses the byte fallback option which is not implemented in the fast tokenizers. In practice this means that the fast version of the tokenizer can produce unknown tokens whereas the sentencepiece version would have converted these unknown tokens into a sequence of byte tokens matching the original piece of text.
+  warnings.warn(
+[sa_deberta] tokenising ...
+  done in 97s; train 45723
+[sa_deberta] resumed at step 150/2857
+/home/ensai/Desktop/Huzeifa_Proj/MSDS/.venv/lib/python3.12/site-packages/transformers/convert_slow_tokenizer.py:561: UserWarning: The sentencepiece tokenizer that you are converting to a fast tokenizer uses the byte fallback option which is not implemented in the fast tokenizers. In practice this means that the fast version of the tokenizer can produce unknown tokens whereas the sentencepiece version would have converted these unknown tokens into a sequence of byte tokens matching the original piece of text.
+  warnings.warn(
+[sa_deberta] tokenising ...
+  done in 51s; train 45723
+[sa_deberta] resumed at step 150/2857
+  step 200/2857  1.3 min  eta 67.6 min
+  step 250/2857  2.5 min  eta 66.1 min
+  step 300/2857  3.9 min  eta 65.7 min
+  step 350/2857  5.2 min  eta 64.7 min
+    predict 1000/1500
+{"step": 357, "epoch": 0.125, "train_loss": 1.0983, "train_acc": 0.365, "val_loss": 1.0772, "val_acc": 0.438, "minutes": 5.9778}
+  step 400/2857  7.1 min  eta 70.2 min
+  step 450/2857  8.5 min  eta 68.2 min
+  step 500/2857  9.8 min  eta 65.9 min
+  step 550/2857  11.1 min  eta 64.0 min
+  step 600/2857  12.4 min  eta 62.4 min
+  step 650/2857  13.7 min  eta 60.5 min
+  step 700/2857  15.0 min  eta 58.9 min
+    predict 1000/1500
+{"step": 714, "epoch": 0.25, "train_loss": 1.0734, "train_acc": 0.4308, "val_loss": 1.0558, "val_acc": 0.4587, "minutes": 16.0054}
+  step 750/2857  17.0 min  eta 59.8 min
+  step 800/2857  18.3 min  eta 58.0 min
+  step 850/2857  19.6 min  eta 56.2 min
+  step 900/2857  20.9 min  eta 54.6 min
+  step 950/2857  22.2 min  eta 53.0 min
+  step 1000/2857  23.5 min  eta 51.4 min
+  step 1050/2857  24.8 min  eta 49.9 min
+    predict 1000/1500
+{"step": 1071, "epoch": 0.375, "train_loss": 1.061, "train_acc": 0.4471, "val_loss": 1.0548, "val_acc": 0.4427, "minutes": 26.0306}
+  step 1100/2857  26.8 min  eta 49.7 min
+  step 1150/2857  28.1 min  eta 48.0 min
+  step 1200/2857  29.4 min  eta 46.5 min
+  step 1250/2857  30.7 min  eta 44.9 min
+  step 1300/2857  32.0 min  eta 43.3 min
+  step 1350/2857  33.3 min  eta 41.8 min
+  step 1400/2857  34.6 min  eta 40.3 min
+    predict 1000/1500
+{"step": 1428, "epoch": 0.5, "train_loss": 1.0594, "train_acc": 0.4447, "val_loss": 1.0471, "val_acc": 0.46, "minutes": 35.9669}
+  step 1450/2857  36.6 min  eta 39.6 min
+  step 1500/2857  37.9 min  eta 38.1 min
+  step 1550/2857  39.2 min  eta 36.6 min
+  step 1600/2857  40.5 min  eta 35.1 min
+  step 1650/2857  41.8 min  eta 33.7 min
+  step 1700/2857  43.1 min  eta 32.2 min
+  step 1750/2857  44.4 min  eta 30.7 min
+    predict 1000/1500
+{"step": 1785, "epoch": 0.625, "train_loss": 1.0433, "train_acc": 0.4653, "val_loss": 1.0468, "val_acc": 0.4593, "minutes": 45.9383}
+  step 1800/2857  46.4 min  eta 29.7 min
+  step 1850/2857  47.7 min  eta 28.2 min
+  step 1900/2857  49.0 min  eta 26.8 min
+  step 1950/2857  50.3 min  eta 25.3 min
+  step 2000/2857  51.6 min  eta 23.9 min
+  step 2050/2857  52.8 min  eta 22.4 min
+  step 2100/2857  54.1 min  eta 21.0 min
+    predict 1000/1500
+{"step": 2142, "epoch": 0.75, "train_loss": 1.0495, "train_acc": 0.4552, "val_loss": 1.0413, "val_acc": 0.468, "minutes": 55.8544}
+  step 2150/2857  56.1 min  eta 19.8 min
+  step 2200/2857  57.4 min  eta 18.4 min
+  step 2250/2857  58.7 min  eta 17.0 min
+  step 2300/2857  60.0 min  eta 15.5 min
+  step 2350/2857  61.3 min  eta 14.1 min
+  step 2400/2857  62.6 min  eta 12.7 min
+  step 2450/2857  63.9 min  eta 11.3 min
+    predict 1000/1500
+{"step": 2499, "epoch": 0.875, "train_loss": 1.0342, "train_acc": 0.4786, "val_loss": 1.0393, "val_acc": 0.4673, "minutes": 65.7392}
+  step 2500/2857  65.8 min  eta 10.0 min
+  step 2550/2857  67.1 min  eta 8.6 min
+  step 2600/2857  68.4 min  eta 7.2 min
+  step 2650/2857  69.7 min  eta 5.8 min
+  step 2700/2857  71.0 min  eta 4.4 min
+  step 2750/2857  72.3 min  eta 3.0 min
+  step 2800/2857  73.6 min  eta 1.6 min
+  step 2850/2857  74.9 min  eta 0.2 min
+    predict 1000/1500
+{"step": 2856, "epoch": 1.0, "train_loss": 1.0444, "train_acc": 0.4566, "val_loss": 1.0385, "val_acc": 0.4653, "minutes": 75.6809}
+    predict 1000/1500
+{"step": 2857, "epoch": 1.0, "train_loss": 0.9627, "train_acc": 0.5, "val_loss": 1.0385, "val_acc": 0.4647, "minutes": 76.3861}
+[sa_deberta] best val-subset log loss 1.0385; final evaluation ...
+    predict 1000/5754
+    predict 2000/5754
+    predict 3000/5754
+    predict 4000/5754
+    predict 5000/5754
+    predict 1000/5754
+    predict 2000/5754
+    predict 3000/5754
+    predict 4000/5754
+    predict 5000/5754
+    predict 1000/5738
+    predict 2000/5738
+    predict 3000/5738
+    predict 4000/5738
+    predict 5000/5738
+    predict 1000/5738
+    predict 2000/5738
+    predict 3000/5738
+    predict 4000/5738
+    predict 5000/5738
+{
+ "log_loss": 1.0395619869232178,
+ "accuracy": 0.469327291739282,
+ "precision": 0.4691653222185191,
+ "recall": 0.4630502496354872,
+ "f1": 0.45933972475893853,
+ "confusion": [
+  [
+   1093,
+   631,
+   294
+  ],
+  [
+   586,
+   1052,
+   328
+  ],
+  [
+   608,
+   598,
+   548
+  ]
+ ],
+ "swap_consistency": 0.9590449634018822,
+ "single_order": {
+  "log_loss": 1.0412518978118896,
+  "accuracy": 0.46549320320669224,
+  "precision": 0.4659976223672211,
+  "recall": 0.45919086771306983,
+  "f1": 0.4552284623804572
+ },
+ "val": {
+  "log_loss": 1.0408246517181396,
+  "accuracy": 0.46697949252693777,
+  "precision": 0.46687174084903643,
+  "recall": 0.46287620662330614,
+  "f1": 0.45779652473110954,
+  "swap_consistency": 0.962113312478276
+ },
+ "train_minutes": 86.64715004762014
+}

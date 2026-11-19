@@ -57,6 +57,9 @@ lr = best[2]
 Xte, Xte_sw = tfidf_pair(te.response_a, te.response_b), tfidf_pair(te.response_b, te.response_a)
 p, ps = lr.predict_proba(Xte), unswap_proba(lr.predict_proba(Xte_sw))
 res = evaluate(yte, (p + ps) / 2, ps)
+np.save(RESULTS / "tfidf_lr_test_proba.npy", (p + ps) / 2)
+Xva_sw = tfidf_pair(va.response_b, va.response_a)
+np.save(RESULTS / "tfidf_lr_val_proba.npy", (lr.predict_proba(Xva) + unswap_proba(lr.predict_proba(Xva_sw))) / 2)
 res["best_C"] = best[1]
 save("tfidf_lr", res)
 
@@ -72,6 +75,10 @@ gbm = lgb.train(params, dtr, num_boost_round=2000, valid_sets=[dva],
 p = gbm.predict(Ste, num_iteration=gbm.best_iteration)
 ps = unswap_proba(gbm.predict(swap_style(Ste), num_iteration=gbm.best_iteration))
 res = evaluate(yte, (p + ps) / 2, ps)
+np.save(RESULTS / "lightgbm_style_test_proba.npy", (p + ps) / 2)
+bi = gbm.best_iteration
+np.save(RESULTS / "lightgbm_style_val_proba.npy",
+        (gbm.predict(Sva, num_iteration=bi) + unswap_proba(gbm.predict(swap_style(Sva), num_iteration=bi))) / 2)
 res["best_iteration"] = gbm.best_iteration
 save("lightgbm_style", res)
 
